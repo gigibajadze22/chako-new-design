@@ -1,0 +1,96 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  user_id   Int        @id @default(autoincrement())
+  username  String
+  email     String     @unique
+  password  String
+  role      String
+  otpCode   String?
+  otpexpiry DateTime?
+  solds     Sold[]
+  cartItems CartItem[]
+}
+
+model Product {
+  product_id   Int            @id @default(autoincrement())
+  product_name String
+  category     String
+  price        Int
+  stock        Int            @default(0)
+  image        String?        // მთავარი სურათი
+
+  images       ProductImage[] 
+
+  solds        Sold[]
+  cartItems    CartItem[]
+}
+
+model ProductImage {
+  id            Int      @id @default(autoincrement())
+  product       Product  @relation(fields: [product_id], references: [product_id], onDelete: Cascade)
+  product_id    Int
+  image_path    String   // სურათის ფაილის გზა
+  display_order Int      @default(0) 
+}
+
+model CartItem {
+  id         Int      @id @default(autoincrement())
+  
+  user       User     @relation(fields: [user_id], references: [user_id])
+  user_id    Int
+
+  product    Product  @relation(fields: [product_id], references: [product_id], onDelete: Cascade)
+  product_id Int
+
+  quantity   Int
+  addedAt    DateTime @default(now())
+
+  @@unique([user_id, product_id])  
+}
+
+model Sold {
+  id            Int       @id @default(autoincrement())
+  
+  user          User      @relation(fields: [user_id], references: [user_id])
+  user_id       Int
+  
+  product       Product   @relation(fields: [product_id], references: [product_id], onDelete: Cascade)
+  product_id    Int
+  
+  quantity      Int
+  status        String    @default("მიღებულია")
+  createdAt     DateTime  @default(now())
+  
+  phoneNumber   String
+  city          String
+  streetAddress String
+}
+
+// ⭐️ საიტის დინამიური ტექსტების მოდელი ⭐️
+model SiteSettings {
+  id    Int    @id @default(autoincrement())
+  key   String @unique 
+  value String
+}
+model PageElement {
+  id          String   @id @default(uuid())
+  pageName    String   // მაგ: 'home', 'contact'
+  elementKey  String   // უნიკალური სახელი ელემენტისთვის (მაგ: 'hero-title')
+  type        String   // 'text', 'image', 'video', 'icon'
+  content     String   // ტექსტი ან ფაილის URL
+  
+  // JSON სტილები - აქ ინახება ყველაფერი (fontSize, color, top, left, width)
+  styles      Json     
+  
+  updatedAt   DateTime @updatedAt
+}
